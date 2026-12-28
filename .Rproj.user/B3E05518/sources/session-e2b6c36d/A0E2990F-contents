@@ -1,8 +1,0 @@
-library(tidyverse)
-library(ggrepel)
-library(nflreadr)
-library(nflplotR)
-library(ggthemes)
-
-contracts <- load_contracts()
-rosters_2025 <- load_rosters(2025)
