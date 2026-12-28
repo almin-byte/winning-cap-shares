@@ -1,0 +1,62 @@
+install.packages("tidyverse", type = "binary")
+install.packages("ggrepel", type = "binary")
+install.packages("nflreadr", type = "binary")
+install.packages("nflplotR", type = "binary")
+install.packages('ggthemes')
+install.packages('extrafont')
+
+library(tidyverse)
+library(ggrepel)
+library(nflreadr)
+library(nflplotR)
+library(ggthemes)
+# library(extrafont)
+# font_import(prompt = FALSE)
+# fonts()
+
+options(scipen = 9999)
+
+data <- load_pbp(2019)
+
+pbp_rp <- data %>%
+  filter((pass == 1 | rush == 1) & !is.na(epa))
+  
+epa_comparison <- pbp_rp %>%
+  filter(pass == 1 & !is.na(passer)) %>%
+  select(qtr, passer, epa) %>%
+  mutate(
+    isRuss = if_else(passer == 'R.Wilson', 'Russell Wilson', 'Everyone Else')
+  ) %>%
+  group_by(isRuss, qtr) %>%
+  summarize(
+    mean_epa = mean(epa, na.rm = TRUE),
+    .groups = 'drop'
+  ) 
+
+epa_comparison %>%
+  ggplot(aes(linetype = isRuss, x = qtr, y = mean_epa, color = isRuss)) +
+  geom_line(linewidth=1.5, alpha=.8) +
+  labs(
+    title = 'Passing EPA by Quarter in 2019',
+    subtitle = (
+      'How does Russell Wilson perform compared to the rest of the league?'
+      ),
+    x = 'Quarter',
+    y = 'Mean EPA',
+    color = ''
+  ) +
+  theme_fivethirtyeight() +
+  theme(axis.title = element_text()) +
+  scale_color_manual(
+    values = c(
+      'Russell Wilson' = 'blue',
+      'Everyone Else' = 'red'
+    )
+  ) +
+  scale_linetype_manual(
+    values = c(
+      'Russell Wilson' = 'solid',
+      'Everyone Else' = 'dashed'
+    ),
+    guide = 'none'
+  )
