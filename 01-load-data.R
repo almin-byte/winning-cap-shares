@@ -1,11 +1,6 @@
 library(tidyverse)
-library(ggrepel)
 library(nflreadr)
-library(nflplotR)
 library(ggthemes)
-
-contracts <- load_contracts()
-rosters <- load_rosters(2025)
 
 top_5 <- c("SEA", "NE", "LA", "DEN", "HOU")
 bottom_5 <- c("LV", "NYJ", "ARI", "TEN", "NYG")
