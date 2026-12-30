@@ -32,4 +32,4 @@ sea_p_refined <- sea_p +
   theme(axis.title = element_text())
 
 sea_p_refined
-ggsave('fig-01.png')
+ggsave('fig-01.png', width = 10, height = 5.5, units = 'in', dpi = 300)
