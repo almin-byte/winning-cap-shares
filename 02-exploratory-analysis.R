@@ -180,7 +180,7 @@ ggplot(shares_plot_df, aes(roster_pos, rel_share, color = tier)) +
     title = "Relative cap allocation by position, 2025",
     subtitle = "Each dot is one team, horizontal lines show tier averages",
     x = NULL, y = "Relative share of salary cap", color = NULL,
-    caption = "Relative share = Cap share / Share of each team's spending on listed players (excludes dead cap)."
+    caption = "Relative share = Cap share / team's total cap share for listed players (excludes dead cap)."
   ) +
   theme_minimal(base_size = 13) +
   theme(legend.position = "top",
