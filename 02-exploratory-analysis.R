@@ -1,27 +1,34 @@
-pos_cap_summary <- final_cap_data %>%
-  group_by(tier, cap_team, roster_pos) %>%
-  summarise(
-    total_cap_hit = sum(cap_number, na.rm = TRUE),
-    total_cap_prp = sum(cap_percent, na.rm = TRUE),
-    player_count = n(),
-    .groups = "drop"
-  )
+special_teams = c('K', 'P', 'LS')
 
-pos_cap_summary <- pos_cap_summary %>%
+cap_tier_pos = final_cap_data %>%
+  select(tier, team, roster_pos, cap_number, cap_percent) %>%
   mutate(
-    total_cap_pct = total_cap_prp * 100,
-    .before = player_count
-  )
+    is_st = roster_pos %in% special_teams,
+    roster_pos = if_else(is_st, 'ST', roster_pos),
+    row_id = if_else(is_st, 0L, row_number())
+  ) %>%
+  group_by(tier, team, roster_pos, row_id) %>%
+  summarize(
+    cap_number = sum(cap_number),
+    cap_percent = sum(cap_percent),
+    .groups = 'drop'
+  ) %>%
+  select(-row_id)
 
-pos_cap <- pos_cap_summary %>%
+cap_tier_pos_plot_df <- cap_tier_pos %>%
+  group_by(tier, team, roster_pos) %>%
+  summarize(
+    total_cap_hit = sum(cap_number),
+    player_count = n(),
+    .groups = 'drop'
+  ) %>%
   group_by(roster_pos, tier) %>%
   summarize(
     mean_cap_hit = mean(total_cap_hit),
-    mean_cap_pct = mean(total_cap_pct),
     total_player_count = sum(player_count)
   )
 
-pos_cap %>%
+cap_tier_pos_plot_df %>%
   ggplot(aes(x = fct_reorder(roster_pos, mean_cap_hit, .fun=sum, .desc=TRUE), 
              y = mean_cap_hit, fill = fct_relevel(tier, 'Top 5'))) +
   geom_col(position = 'dodge') +
@@ -41,24 +48,7 @@ pos_cap %>%
     )
   )
 
-ggsave('fig-02.png', width = 10, height = 5.5, units = 'in', dpi = 300)
-
-special_teams = c('K', 'P', 'LS')
-
-cap_tier_pos = final_cap_data %>%
-  select(tier, team, roster_pos, cap_number, cap_percent) %>%
-  mutate(
-    is_st = roster_pos %in% special_teams,
-    roster_pos = if_else(is_st, 'ST', roster_pos),
-    row_id = if_else(is_st, 0L, row_number())
-  ) %>%
-  group_by(tier, team, roster_pos, row_id) %>%
-  summarize(
-    cap_number = sum(cap_number),
-    cap_percent = sum(cap_percent),
-    .groups = 'drop'
-  ) %>%
-  select(-row_id)
+ggsave('fig-01.png', width = 10, height = 5.5, units = 'in', dpi = 300)
 
 
 cap_tier_pos %>%
@@ -72,7 +62,7 @@ cap_tier_pos %>%
     y = 'Sample Quantiles'
   )
 
-ggsave('fig-03.png', width = 10, height = 5.5, units = 'in', dpi = 300)
+ggsave('fig-02.png', width = 10, height = 5.5, units = 'in', dpi = 300)
 
 shares <- cap_tier_pos %>%
   group_by(tier, team, roster_pos) %>%
@@ -114,7 +104,7 @@ ggplot(shares_plot_df, aes(roster_pos, cap_share, color = tier)) +
         panel.grid.major.x = element_blank(),
         strip.text = element_text(face = "bold"))
 
-ggsave('fig-04.png', width = 10, height = 5.5, units = 'in', dpi = 300)
+ggsave('fig-03.png', width = 10, height = 5.5, units = 'in', dpi = 300)
 
 dead_cap_share <- tibble(
   team = c('Cardinals', 'Giants', 'Jets', 'Raiders', 'Titans',
@@ -134,9 +124,6 @@ totals <-
     dead_cap_share,
     by = 'team'
   )
-
-ggplot(totals, aes(x = team, fill = total_cap_pct)) +
-  geom_bar()
 
 totals %>%
   pivot_longer(c(total_cap_pct, dead_cap_pct),
@@ -158,7 +145,7 @@ totals %>%
   theme_minimal(base_size = 13) +
   theme(legend.position = "top")
 
-ggsave('fig-05.png', width = 10, height = 5.5, units = 'in', dpi = 300)
+ggsave('fig-04.png', width = 10, height = 5.5, units = 'in', dpi = 300)
 
 shares <- shares %>%
   group_by(team) %>%
@@ -193,11 +180,11 @@ ggplot(shares_plot_df, aes(roster_pos, rel_share, color = tier)) +
     title = "Relative cap allocation by position, 2025",
     subtitle = "Each dot is one team, horizontal lines show tier averages",
     x = NULL, y = "Relative share of salary cap", color = NULL,
-    caption = 'Relative share = Cap share / Percentage of cap used'
+    caption = "Relative share = Cap share / Share of each team's spending on listed players (excludes dead cap)."
   ) +
   theme_minimal(base_size = 13) +
   theme(legend.position = "top",
         panel.grid.major.x = element_blank(),
         strip.text = element_text(face = "bold"))
 
-ggsave('fig-06.png', width = 10, height = 5.5, units = 'in', dpi = 300)
+ggsave('fig-05.png', width = 10, height = 5.5, units = 'in', dpi = 300)
